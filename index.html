@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Тетрис</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            color: white;
+            overflow: hidden;
+            padding: 20px;
+        }
+
+        .game-container {
+            display: flex;
+            gap: 30px;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: flex-start;
+            max-width: 100%;
+        }
+
+        .game-board {
+            border: 3px solid #ff6b6b;
+            border-radius: 10px;
+            background-color: #0f3460;
+            box-shadow: 0 0 20px rgba(255, 107, 107, 0.3);
+        }
+
+        .side-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            min-width: 200px;
+        }
+
+        .score-board {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+            text-align: center;
+        }
+
+        .score-item {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .next-piece {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+            text-align: center;
+        }
+
+        .next-piece-title {
+            font-size: 20px;
+            margin-bottom: 10px;
+        }
+
+        #next-piece-canvas {
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 5px;
+            background-color: rgba(0, 0, 0, 0.2);
+        }
+
+        .controls {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+        }
+
+        .controls h3 {
+            font-size: 20px;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .control-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            padding: 5px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .key {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-weight: bold;
+            min-width: 100px;
+            text-align: center;
+        }
+
+        .pause-btn {
+            background: linear-gradient(45deg, #ff6b6b, #ff8e6b);
+            color: white;
+            border: none;
+            padding: 15px;
+            font-size: 18px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: transform 0.3s;
+            margin-top: 10px;
+            width: 100%;
+        }
+
+        .pause-btn:hover {
+            transform: scale(1.05);
+        }
+
+        .game-over {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.9);
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            border: 2px solid #ff6b6b;
+            display: none;
+            z-index: 10;
+        }
+
+        .game-over h2 {
+            color: #ff6b6b;
+            font-size: 36px;
+            margin-bottom: 20px;
+        }
+
+        .game-over p {
+            font-size: 24px;
+            margin-bottom: 20px;
+        }
+
+        #restart-btn {
+            background: linear-gradient(45deg, #ff6b6b, #ff8e6b);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 20px;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+
+        #restart-btn:hover {
+            transform: scale(1.1);
+        }
+
+        .game-title {
+            font-size: 48px;
+            margin-bottom: 20px;
+            text-align: center;
+            background: linear-gradient(45deg, #ff6b6b, #ff8e6b);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 10px rgba(255, 107, 107, 0.5);
+        }
+
+        .game-info {
+            margin-top: 20px;
+            text-align: center;
+            max-width: 600px;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            border-radius: 10px;
+        }
+
+        @media (max-width: 768px) {
+            .game-container {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .side-panel {
+                width: 100%;
+                max-width: 300px;
+            }
+            
+            .game-title {
+                font-size: 36px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <h1 class="game-title">ТЕТРИС</h1>
+    
+    <div class="game-container">
+        <canvas id="game-board" class="game-board" width="360" height="600"></canvas>
+        
+        <div class="side-panel">
+            <div class="score-board">
+                <div class="score-item">Счет: <span id="score">0</span></div>
+                <div class="score-item">Рекорд: <span id="high-score">0</span></div>
+                <div class="score-item">Уровень: <span id="level">1</span></div>
+                <div class="score-item">Линии: <span id="lines">0</span></div>
+            </div>
+            
+            <div class="next-piece">
+                <div class="next-piece-title">Следующая фигура:</div>
+                <canvas id="next-piece-canvas" width="120" height="120"></canvas>
+            </div>
+            
+            <div class="controls">
+                <h3>Управление</h3>
+                <div class="control-item">
+                    <span>Движение:</span>
+                    <div class="key">← →</div>
+                </div>
+                <div class="control-item">
+                    <span>Поворот:</span>
+                    <div class="key">↑</div>
+                </div>
+                <div class="control-item">
+                    <span>Ускорение:</span>
+                    <div class="key">↓</div>
+                </div>
+                <div class="control-item">
+                    <span>Сброс:</span>
+                    <div class="key">Пробел</div>
+                </div>
+                <div class="control-item">
+                    <span>Пауза:</span>
+                    <div class="key">P</div>
+                </div>
+                <button class="pause-btn" id="pause-btn">Пауза</button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="game-info">
+        <p>Соберите полные линии, чтобы заработать очки. Игра ускоряется с каждым уровнем!</p>
+    </div>
+
+    <div class="game-over" id="game-over">
+        <h2>Игра окончена!</h2>
+        <p>Ваш счет: <span id="final-score">0</span></p>
+        <p>Рекорд: <span id="final-high-score">0</span></p>
+        <button id="restart-btn">Играть снова</button>
+    </div>
+
+    <script>
+        // Получаем элементы
+        const canvas = document.getElementById('game-board');
+        const ctx = canvas.getContext('2d');
+        const nextPieceCanvas = document.getElementById('next-piece-canvas');
+        const nextPieceCtx = nextPieceCanvas.getContext('2d');
+        const scoreElement = document.getElementById('score');
+        const highScoreElement = document.getElementById('high-score');
+        const levelElement = document.getElementById('level');
+        const linesElement = document.getElementById('lines');
+        const gameOverScreen = document.getElementById('game-over');
+        const finalScoreElement = document.getElementById('final-score');
+        const finalHighScoreElement = document.getElementById('final-high-score');
+        const restartBtn = document.getElementById('restart-btn');
+        const pauseBtn = document.getElementById('pause-btn');
+
+        // Константы игры
+        const BLOCK_SIZE = 30;
+        const BOARD_WIDTH = 12; // Увеличили на 2 клетки
+        const BOARD_HEIGHT = 20;
+        const COLORS = [
+            null,
+            '#FF0B6B', // I
+            '#6BFF0B', // J
+            '#0B6BFF', // L
+            '#FFFF0B', // O
+            '#FF6B0B', // S
+            '#0BFFFF', // T
+            '#6B0BFF'  // Z
+        ];
+
+        // Фигуры Тетриса
+        const SHAPES = [
+            null,
+            { // I
+                shape: [
+                    [0, 0, 0, 0],
+                    [1, 1, 1, 1],
+                    [0, 0, 0, 0],
+                    [0, 0, 0, 0]
+                ],
+                color: 1
+            },
+            { // J
+                shape: [
+                    [2, 0, 0],
+                    [2, 2, 2],
+                    [0, 0, 0]
+                ],
+                color: 2
+            },
+            { // L
+                shape: [
+                    [0, 0, 3],
+                    [3, 3, 3],
+                    [0, 0, 0]
+                ],
+                color: 3
+            },
+            { // O
+                shape: [
+                    [4, 4],
+                    [4, 4]
+                ],
+                color: 4
+            },
+            { // S
+                shape: [
+                    [0, 5, 5],
+                    [5, 5, 0],
+                    [0, 0, 0]
+                ],
+                color: 5
+            },
+            { // T
+                shape: [
+                    [0, 6, 0],
+                    [6, 6, 6],
+                    [0, 0, 0]
+                ],
+                color: 6
+            },
+            { // Z
+                shape: [
+                    [7, 7, 0],
+                    [0, 7, 7],
+                    [0, 0, 0]
+                ],
+                color: 7
+            }
+        ];
+
+        // Переменные игры
+        let board = createBoard();
+        let currentPiece = null;
+        let nextPiece = null;
+        let gameInterval;
+        let dropInterval;
+        let score = 0;
+        let level = 1;
+        let lines = 0;
+        let highScore = localStorage.getItem('tetrisHighScore') || 0;
+        let gameRunning = false;
+        let isPaused = false;
+        let dropStart = Date.now();
+
+        // Создание игрового поля
+        function createBoard() {
+            return Array.from({ length: BOARD_HEIGHT }, () => 
+                Array.from({ length: BOARD_WIDTH }, () => 0)
+            );
+        }
+
+        // Инициализация игры
+        function initGame() {
+            board = createBoard();
+            score = 0;
+            level = 1;
+            lines = 0;
+            updateDisplay();
+            
+            // Создаем первую и следующую фигуры
+            currentPiece = createPiece();
+            nextPiece = createPiece();
+            drawNextPiece();
+            
+            // Скрываем экран Game Over
+            gameOverScreen.style.display = 'none';
+            
+            // Запускаем игровой цикл
+            gameRunning = true;
+            isPaused = false;
+            pauseBtn.textContent = 'Пауза';
+            clearInterval(gameInterval);
+            gameInterval = setInterval(gameLoop, 1000 / 60); // 60 FPS
+            setDropInterval();
+        }
+
+        // Создание случайной фигуры
+        function createPiece() {
+            const pieceType = Math.floor(Math.random() * 7) + 1;
+            const piece = JSON.parse(JSON.stringify(SHAPES[pieceType]));
+            piece.x = Math.floor(BOARD_WIDTH / 2) - Math.floor(piece.shape[0].length / 2);
+            piece.y = 0;
+            return piece;
+        }
+
+        // Отрисовка следующей фигуры
+        function drawNextPiece() {
+            nextPieceCtx.fillStyle = '#0f3460';
+            nextPieceCtx.fillRect(0, 0, nextPieceCanvas.width, nextPieceCanvas.height);
+            
+            if (!nextPiece) return;
+            
+            const blockSize = nextPieceCanvas.width / 4;
+            const offsetX = (nextPieceCanvas.width - nextPiece.shape[0].length * blockSize) / 2;
+            const offsetY = (nextPieceCanvas.height - nextPiece.shape.length * blockSize) / 2;
+            
+            for (let y = 0; y < nextPiece.shape.length; y++) {
+                for (let x = 0; x < nextPiece.shape[y].length; x++) {
+                    if (nextPiece.shape[y][x]) {
+                        drawBlock(nextPieceCtx, 
+                                 offsetX + x * blockSize, 
+                                 offsetY + y * blockSize, 
+                                 blockSize, 
+                                 COLORS[nextPiece.color]);
+                    }
+                }
+            }
+        }
+
+        // Отрисовка блока
+        function drawBlock(context, x, y, size, color) {
+            context.fillStyle = color;
+            context.fillRect(x, y, size, size);
+            
+            context.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+            context.lineWidth = 2;
+            context.strokeRect(x, y, size, size);
+            
+            // Градиент для эффекта объема
+            const gradient = context.createLinearGradient(x, y, x + size, y + size);
+            gradient.addColorStop(0, 'rgba(255, 255, 255, 0.3)');
+            gradient.addColorStop(1, 'rgba(0, 0, 0, 0.3)');
+            
+            context.fillStyle = gradient;
+            context.fillRect(x, y, size, size / 4);
+        }
+
+        // Игровой цикл
+        function gameLoop() {
+            if (isPaused || !gameRunning) return;
+            
+            ctx.fillStyle = '#0f3460';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Автоматическое падение
+            const now = Date.now();
+            const delta = now - dropStart;
+            if (delta > dropInterval) {
+                movePieceDown();
+            }
+            
+            drawBoard();
+            drawPiece();
+        }
+
+        // Отрисовка игрового поля
+        function drawBoard() {
+            for (let y = 0; y < BOARD_HEIGHT; y++) {
+                for (let x = 0; x < BOARD_WIDTH; x++) {
+                    if (board[y][x]) {
+                        drawBlock(ctx, x * BLOCK_SIZE, y * BLOCK_SIZE, BLOCK_SIZE, COLORS[board[y][x]]);
+                    }
+                }
+            }
+            
+            // Сетка
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+            ctx.lineWidth = 1;
+            
+            for (let x = 0; x <= BOARD_WIDTH; x++) {
+                ctx.beginPath();
+                ctx.moveTo(x * BLOCK_SIZE, 0);
+                ctx.lineTo(x * BLOCK_SIZE, BOARD_HEIGHT * BLOCK_SIZE);
+                ctx.stroke();
+            }
+            
+            for (let y = 0; y <= BOARD_HEIGHT; y++) {
+                ctx.beginPath();
+                ctx.moveTo(0, y * BLOCK_SIZE);
+                ctx.lineTo(BOARD_WIDTH * BLOCK_SIZE, y * BLOCK_SIZE);
+                ctx.stroke();
+            }
+        }
+
+        // Отрисовка текущей фигуры
+        function drawPiece() {
+            if (!currentPiece) return;
+            
+            for (let y = 0; y < currentPiece.shape.length; y++) {
+                for (let x = 0; x < currentPiece.shape[y].length; x++) {
+                    if (currentPiece.shape[y][x]) {
+                        drawBlock(ctx, 
+                                 (currentPiece.x + x) * BLOCK_SIZE, 
+                                 (currentPiece.y + y) * BLOCK_SIZE, 
+                                 BLOCK_SIZE, 
+                                 COLORS[currentPiece.color]);
+                    }
+                }
+            }
+        }
+
+        // Движение фигуры вниз
+        function movePieceDown() {
+            if (!currentPiece) return;
+            
+            currentPiece.y++;
+            if (checkCollision()) {
+                currentPiece.y--;
+                lockPiece();
+                removeLines();
+                currentPiece = nextPiece;
+                nextPiece = createPiece();
+                drawNextPiece();
+                
+                if (checkCollision()) {
+                    gameOver();
+                }
+            }
+            dropStart = Date.now();
+        }
+
+        // Движение фигуры влево/вправо
+        function movePiece(direction) {
+            if (!currentPiece || isPaused || !gameRunning) return;
+            
+            currentPiece.x += direction;
+            if (checkCollision()) {
+                currentPiece.x -= direction;
+            }
+        }
+
+        // Поворот фигуры
+        function rotatePiece() {
+            if (!currentPiece || isPaused || !gameRunning) return;
+            
+            const originalShape = JSON.parse(JSON.stringify(currentPiece.shape));
+            
+            // Транспонирование матрицы (поворот)
+            for (let y = 0; y < currentPiece.shape.length; y++) {
+                for (let x = 0; x < y; x++) {
+                    [currentPiece.shape[x][y], currentPiece.shape[y][x]] = 
+                    [currentPiece.shape[y][x], currentPiece.shape[x][y]];
+                }
+            }
+            
+            // Реверс каждой строки
+            currentPiece.shape.forEach(row => row.reverse());
+            
+            if (checkCollision()) {
+                currentPiece.shape = originalShape;
+            }
+        }
+
+        // Проверка столкновений
+        function checkCollision() {
+            if (!currentPiece) return false;
+            
+            for (let y = 0; y < currentPiece.shape.length; y++) {
+                for (let x = 0; x < currentPiece.shape[y].length; x++) {
+                    if (currentPiece.shape[y][x]) {
+                        const newX = currentPiece.x + x;
+                        const newY = currentPiece.y + y;
+                        
+                        if (
+                            newX < 0 || 
+                            newX >= BOARD_WIDTH || 
+                            newY >= BOARD_HEIGHT ||
+                            (newY >= 0 && board[newY][newX])
+                        ) {
+                            return true;
+                        }
+                    }
+                }
+            }
+            return false;
+        }
+
+        // Фиксация фигуры на поле
+        function lockPiece() {
+            if (!currentPiece) return;
+            
+            for (let y = 0; y < currentPiece.shape.length; y++) {
+                for (let x = 0; x < currentPiece.shape[y].length; x++) {
+                    if (currentPiece.shape[y][x]) {
+                        const boardY = currentPiece.y + y;
+                        if (boardY >= 0) { // Фигура может быть частично над полем
+                            board[boardY][currentPiece.x + x] = currentPiece.color;
+                        }
+                    }
+                }
+            }
+        }
+
+        // Удаление заполненных линий
+        function removeLines() {
+            let linesRemoved = 0;
+            
+            for (let y = BOARD_HEIGHT - 1; y >= 0; y--) {
+                if (board[y].every(cell => cell !== 0)) {
+                    // Удаляем линию
+                    board.splice(y, 1);
+                    // Добавляем новую пустую линию сверху
+                    board.unshift(Array.from({ length: BOARD_WIDTH }, () => 0));
+                    linesRemoved++;
+                    y++; // Проверяем ту же позицию снова после сдвига
+                }
+            }
+            
+            if (linesRemoved > 0) {
+                // Обновляем счет
+                updateScore(linesRemoved);
+            }
+        }
+
+        // Обновление счета
+        function updateScore(linesRemoved) {
+            const points = [0, 40, 100, 300, 1200]; // Очки за 0, 1, 2, 3, 4 линии
+            score += points[linesRemoved] * level;
+            lines += linesRemoved;
+            level = Math.floor(lines / 10) + 1;
+            setDropInterval();
+            updateDisplay();
+        }
+
+        // Обновление интервала падения в зависимости от уровня
+        function setDropInterval() {
+            dropInterval = 1000 - (level - 1) * 100;
+            if (dropInterval < 100) dropInterval = 100;
+        }
+
+        // Обновление отображения
+        function updateDisplay() {
+            scoreElement.textContent = score;
+            linesElement.textContent = lines;
+            levelElement.textContent = level;
+            highScoreElement.textContent = highScore;
+            
+            // Обновляем рекорд
+            if (score > highScore) {
+                highScore = score;
+                localStorage.setItem('tetrisHighScore', highScore);
+                highScoreElement.textContent = highScore;
+            }
+        }
+
+        // Конец игры
+        function gameOver() {
+            gameRunning = false;
+            clearInterval(gameInterval);
+            
+            // Показываем экран Game Over
+            finalScoreElement.textContent = score;
+            finalHighScoreElement.textContent = highScore;
+            gameOverScreen.style.display = 'block';
+        }
+
+        // Пауза/продолжение игры
+        function togglePause() {
+            if (!gameRunning) return;
+            
+            isPaused = !isPaused;
+            pauseBtn.textContent = isPaused ? 'Продолжить' : 'Пауза';
+            
+            if (isPaused) {
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                
+                ctx.fillStyle = 'white';
+                ctx.font = '36px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText('ПАУЗА', canvas.width / 2, canvas.height / 2);
+            }
+        }
+
+        // Обработка нажатий клавиш
+        document.addEventListener('keydown', (event) => {
+            if (!gameRunning) return;
+            
+            switch (event.key) {
+                case 'ArrowLeft':
+                    movePiece(-1);
+                    break;
+                case 'ArrowRight':
+                    movePiece(1);
+                    break;
+                case 'ArrowDown':
+                    movePieceDown();
+                    break;
+                case 'ArrowUp':
+                    rotatePiece();
+                    break;
+                case ' ':
+                    // Мгновенное падение
+                    if (!isPaused) {
+                        while (!checkCollision()) {
+                            currentPiece.y++;
+                        }
+                        currentPiece.y--;
+                        lockPiece();
+                        removeLines();
+                        currentPiece = nextPiece;
+                        nextPiece = createPiece();
+                        drawNextPiece();
+                        
+                        if (checkCollision()) {
+                            gameOver();
+                        }
+                    }
+                    break;
+                case 'p':
+                case 'P':
+                    togglePause();
+                    break;
+            }
+        });
+
+        // Кнопка перезапуска
+        restartBtn.addEventListener('click', initGame);
+
+        // Кнопка паузы
+        pauseBtn.addEventListener('click', togglePause);
+
+        // Запускаем игру при загрузке страницы
+        window.addEventListener('load', () => {
+            highScoreElement.textContent = highScore;
+            initGame();
+        });
+
+        // Предотвращаем прокрутку страницы при использовании стрелок
+        window.addEventListener('keydown', (e) => {
+            if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].indexOf(e.code) > -1) {
+                e.preventDefault();
+            }
+        }, false);
+    </script>
+</body>
+</html>
